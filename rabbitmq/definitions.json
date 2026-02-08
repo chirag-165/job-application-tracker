@@ -1,0 +1,70 @@
+{
+  "rabbit_version": "3.8",
+  "users": [
+    {
+      "name": "guest",
+      "password_hash": "BMFxN8drrP7lV8q6X9Q3d+5g7dC2a2X6+Z6+Z6+Z6+Z6",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": "administrator"
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "guest",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "queues": [
+    {
+      "name": "notification_queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "analytics_queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "application_events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "application_events",
+      "vhost": "/",
+      "destination": "notification_queue",
+      "destination_type": "queue",
+      "routing_key": "application.status.#",
+      "arguments": {}
+    },
+    {
+      "source": "application_events",
+      "vhost": "/",
+      "destination": "analytics_queue",
+      "destination_type": "queue",
+      "routing_key": "application.#",
+      "arguments": {}
+    }
+  ]
+}

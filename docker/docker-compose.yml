@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build: ../api-gateway
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - AUTH_SERVICE_URL=http://auth-service:5001
+      - APPLICATION_SERVICE_URL=http://application-service:5002
+      - ANALYTICS_SERVICE_URL=http://analytics-service:5004
+      - JWT_SECRET=supersecretkey
+    depends_on:
+      - auth-service
+      - application-service
+    networks:
+      - job-network
+
+  auth-service:
+    build: ../services/auth-service
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - MONGO_URI=mongodb://mongodb:27017/auth-db
+      - JWT_SECRET=supersecretkey
+    depends_on:
+      - mongodb
+    networks:
+      - job-network
+
+  application-service:
+    build: ../services/application-service
+    ports:
+      - "5002:5002"
+    environment:
+      - PORT=5002
+      - MONGO_URI=mongodb://mongodb:27017/application-db
+      - RABBITMQ_URI=amqp://rabbitmq:5672
+    depends_on:
+      - mongodb
+      - rabbitmq
+    networks:
+      - job-network
+
+  notification-service:
+    build: ../services/notification-service
+    environment:
+      - RABBITMQ_URI=amqp://rabbitmq:5672
+    depends_on:
+      - rabbitmq
+    networks:
+      - job-network
+
+  analytics-service:
+    build: ../services/analytics-service
+    environment:
+      - RABBITMQ_URI=amqp://rabbitmq:5672
+      - MONGO_URI=mongodb://mongodb:27017/analytics-db
+    depends_on:
+      - rabbitmq
+      - mongodb
+    networks:
+      - job-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - ../rabbitmq/definitions.json:/etc/rabbitmq/definitions.json
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - job-network
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - job-network
+
+  frontend:
+    build: ../frontend
+    ports:
+      - "3000:3000" # Vite default
+    environment:
+      - VITE_API_URL=http://localhost:5000
+    depends_on:
+      - api-gateway
+    networks:
+      - job-network
+
+networks:
+  job-network:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  rabbitmq_data:
